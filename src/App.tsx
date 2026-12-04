@@ -10,7 +10,7 @@ import { Assistant, HintBar, Spotlight } from './guide/Assistant';
 import { TOOL_SECTIONS } from './tools/registry';
 import { PhysicsSection, ChemSection, UnitsSection, ConstantsSection } from './tools/Special';
 import { SECTIONS, goto, openAssistant, setNav, useNav } from './ui/nav';
-import { actions, dismissToast, getState, toast, useStore } from './store';
+import { actions, dismissToast, flushNow, getState, toast, useStore } from './store';
 import { startTour } from './guide/core';
 import { ed } from './ui/MathInput';
 
@@ -23,7 +23,8 @@ function useTheme() {
     const apply = () => {
       const t = s.theme === 'system' ? (mq.matches ? 'dark' : 'light') : s.theme; const r = document.documentElement;
       r.setAttribute('data-theme', t); r.style.setProperty('--accent', s.accent); r.style.setProperty('--fs', String(s.fontScale));
-      r.style.setProperty('--key-h', s.btnSize === 'sm' ? '42px' : s.btnSize === 'lg' ? '60px' : '50px');
+      r.style.setProperty('--btn-scale', s.btnSize === 'sm' ? '0.88' : s.btnSize === 'lg' ? '1.15' : '1');
+      r.style.setProperty('--key-h', s.btnSize === 'sm' ? '50px' : s.btnSize === 'lg' ? '64px' : '56px');
       const meta = document.querySelector('meta[name=theme-color]'); meta?.setAttribute('content', t === 'amoled' ? '#000000' : t === 'dark' ? '#161c30' : '#ffffff');
     };
     apply(); mq.addEventListener?.('change', apply); return () => mq.removeEventListener?.('change', apply);
@@ -50,7 +51,10 @@ export default function App() {
     const upd = () => toast('تم تحديث التطبيق إلى أحدث إصدار — بياناتك محفوظة', { label: 'إعادة التشغيل', run: () => location.reload() }, 9000); window.addEventListener('app-updated', upd);
     const ao = (e: any) => openAssistant(e.detail || ''); window.addEventListener('assistant:open', ao);
     navigator.storage?.persist?.().catch(() => { /* */ });
-    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); window.removeEventListener('app-updated', upd); window.removeEventListener('assistant:open', ao); };
+    const flush = () => flushNow();
+    const vis = () => { if (document.visibilityState === 'hidden') flushNow(); };
+    window.addEventListener('pagehide', flush); document.addEventListener('visibilitychange', vis);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); window.removeEventListener('app-updated', upd); window.removeEventListener('assistant:open', ao); window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', vis); };
   }, []);
   useEffect(() => {
     const first = !localStorage.getItem('sc.seen.intro');
@@ -96,7 +100,7 @@ export default function App() {
       if (id === 'constants') return <ConstantsSection />;
       const sec = TOOL_SECTIONS[id]; return sec ? <ToolSection section={sec} /> : null;
     };
-    return [...visited].map((id) => <div key={id} style={{ display: id === section ? 'block' : 'none' }} role="region" aria-label={SECTIONS.find((s) => s.id === id)?.title}>{cmp(id)}</div>);
+    return [...visited].map((id) => <div key={id} style={id === 'calc' ? { display: id === section ? 'flex' : 'none', flexDirection: 'column', flex: 1, minHeight: 0 } : { display: id === section ? 'block' : 'none' }} role="region" aria-label={SECTIONS.find((s) => s.id === id)?.title}>{cmp(id)}</div>);
   }, [visited, section]);
   return (
     <div className="app" dir="rtl">
@@ -110,12 +114,12 @@ export default function App() {
         <header className="topbar">
           <h1 style={{ margin: 0, fontSize: '1.05rem', flex: 1, fontWeight: 800 }}>{title}</h1>
           <span title={online ? 'متصل بالإنترنت' : 'دون اتصال — كل شيء يعمل'} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '.72rem' }} className="muted"><span className={'online-dot' + (online ? '' : ' off')} />{online ? 'متصل' : 'دون إنترنت'}</span>
-          <button className="chip" onClick={() => actions.set({ angle: st.angle === 'deg' ? 'rad' : st.angle === 'rad' ? 'grad' : 'deg' })} title="وحدة الزاوية">{st.angle.toUpperCase()}</button>
+          {section !== 'calc' && <button className="chip" onClick={() => actions.set({ angle: st.angle === 'deg' ? 'rad' : st.angle === 'rad' ? 'grad' : 'deg' })} title="وحدة الزاوية">{st.angle.toUpperCase()}</button>}
           <button className="btn sm" onClick={() => actions.set({ theme: st.theme === 'light' ? 'dark' : st.theme === 'dark' ? 'amoled' : 'light' })} aria-label="تبديل المظهر" title="تبديل المظهر (فاتح/داكن/AMOLED)"><Icon name={st.theme === 'light' ? 'sun' : 'moon'} size={17} /></button>
           <button className="btn sm" onClick={() => openAssistant('')} aria-label="المساعدة الذكية" title="المساعدة الذكية"><Icon name="help" size={17} /> <span className="hidden sm:inline">المساعدة الذكية</span></button>
         </header>
         <HintBar />
-        <main className="content" id="content">{content}</main>
+        <main className={'content' + (section === 'calc' ? ' content-calc' : '')} id="content">{content}</main>
         <nav className="bottomnav" aria-label="التنقل">
           {MAIN_NAV.map((id) => { const s = SECTIONS.find((x) => x.id === id)!; return <button key={id} data-guide={`nav-${id}`} className={'navbtn' + (section === id ? ' on' : '')} onClick={() => goto(id)}><Icon name={s.icon} /><span>{s.title.split(' ')[0]}</span></button>; })}
           <button className={'navbtn' + (!MAIN_NAV.includes(section) ? ' on' : '')} onClick={() => setNav({ moreOpen: true })} data-guide="nav-more"><Icon name="more" /><span>المزيد</span></button>

@@ -3,6 +3,7 @@ import { actions, defaultShortcuts, shortcutLabels, storageUsage, toast, useStor
 import { download } from './feedback';
 import { startTour } from '../guide/core';
 import { TOUR_LIST } from '../guide/kb';
+import { orderedPanels } from './keys';
 
 function Toggle({ on, set, label }: { on: boolean; set: (b: boolean) => void; label: string }) { return <button className={'sw' + (on ? ' on' : '')} role="switch" aria-checked={on} aria-label={label} onClick={() => set(!on)} />; }
 function Seg<T extends string | number>({ v, opts, set }: { v: T; opts: [T, string][]; set: (x: T) => void }) { return <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>{opts.map(([o, l]) => <button key={String(o)} className={'chip' + (v === o ? ' on' : '')} onClick={() => set(o)}>{l}</button>)}</div>; }
@@ -20,10 +21,28 @@ export function Settings() {
       <div className="card pad"><div className="h2">المظهر</div>
         <Row t="النمط"><Seg v={s.theme} opts={[['system', 'تلقائي'], ['light', 'فاتح'], ['dark', 'داكن'], ['amoled', 'AMOLED أسود']]} set={(v) => set({ theme: v })} /></Row>
         <Row t="لون الواجهة" col><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{ACCENTS.map((c) => <button key={c} aria-label={c} onClick={() => set({ accent: c })} style={{ width: 34, height: 34, borderRadius: 10, background: c, border: s.accent === c ? '3px solid var(--text)' : '2px solid var(--border)' }} />)}<input type="color" value={s.accent} onChange={(e) => set({ accent: e.target.value })} aria-label="لون مخصص" style={{ width: 42, height: 34, border: 0, background: 'none' }} /></div></Row>
-        <Row t="حجم الأزرار"><Seg v={s.btnSize} opts={[['sm', 'صغير'], ['md', 'متوسط'], ['lg', 'كبير']]} set={(v) => set({ btnSize: v })} /></Row>
+        <Row t="حجم الأزرار" d="ينعكس على جميع لوحات المفاتيح والشاشات بصورة متناسقة"><Seg v={s.btnSize} opts={[['sm', 'صغير'], ['md', 'متوسط'], ['lg', 'كبير']]} set={(v) => set({ btnSize: v })} /></Row>
         <Row t={`حجم الخط ${Math.round(s.fontScale * 100)}%`} col><input className="range" type="range" min={0.85} max={1.4} step={0.05} value={s.fontScale} onChange={(e) => set({ fontScale: Number(e.target.value) })} /></Row>
         <Row t="مظهر شاشة النتائج"><Seg v={s.resultStyle} opts={[['card', 'قياسي'], ['plain', 'مدمج'], ['large', 'كبير']]} set={(v) => set({ resultStyle: v })} /></Row>
         <Row t="شكل لوحة المفاتيح"><Seg v={s.keyboardLayout} opts={[['standard', 'قياسية'], ['compact', 'مدمجة'], ['scientific', 'علمية موسّعة']]} set={(v) => set({ keyboardLayout: v })} /></Row>
+      </div>
+      <div className="card pad"><div className="h2">لوحة المفاتيح</div>
+        <Row t="ترتيب اللوحات المتخصصة" d="غيّر ترتيب ظهور اللوحات في تبويبات لوحة المفاتيح. تُحفظ تفضيلاتك على جهازك وتُستعاد تلقائياً." col>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {orderedPanels(s.kbPanelOrder).map((p, i, arr) => (
+              <div key={p.id} className="row" style={{ padding: '6px 0' }}>
+                <span style={{ fontWeight: 600 }}>{p.title}</span>
+                <span style={{ display: 'flex', gap: 4 }}>
+                  <button type="button" className="btn sm" disabled={i === 0} onClick={() => { const n = arr.map((x) => x.id); [n[i - 1], n[i]] = [n[i], n[i - 1]]; set({ kbPanelOrder: n }); }} aria-label={'نقل ' + p.title + ' لأعلى'}>▲</button>
+                  <button type="button" className="btn sm" disabled={i === arr.length - 1} onClick={() => { const n = arr.map((x) => x.id); [n[i + 1], n[i]] = [n[i], n[i + 1]]; set({ kbPanelOrder: n }); }} aria-label={'نقل ' + p.title + ' لأسفل'}>▼</button>
+                </span>
+              </div>
+            ))}
+          </div>
+        </Row>
+        <Row t="استعادة تخطيط لوحة المفاتيح الافتراضي" d="يعيد ترتيب اللوحات وآخر لوحة مستخدمة إلى الوضع الافتراضي دون تغيير باقي الإعدادات.">
+          <button type="button" className="btn sm" onClick={() => { set({ kbPanelOrder: [], kbLastTab: 'main' }); toast('استُعيد تخطيط لوحة المفاتيح الافتراضي'); }}>استعادة الافتراضي</button>
+        </Row>
       </div>
       <div className="card pad"><div className="h2">الإعدادات الحسابية</div>
         <Row t="وحدة الزاوية"><Seg v={s.angle} opts={[['deg', 'DEG درجات'], ['rad', 'RAD راديان'], ['grad', 'GRAD جراد']]} set={(v) => set({ angle: v })} /></Row>

@@ -8,20 +8,27 @@ import { sendToCalc, goto, SECTIONS } from './nav';
 const secName = (id: string) => SECTIONS.find((s) => s.id === id)?.title || id;
 const norm = (s: string) => s.toLowerCase();
 
-export function HistoryList({ compact, limit = 100, onPick }: { compact?: boolean; limit?: number; onPick?: (latex: string) => void }) {
+export function HistoryList({ compact, limit = 100, onPick, query }: { compact?: boolean; limit?: number; onPick?: (latex: string) => void; query?: string }) {
   const hist = useStore((s) => s.history);
-  const items = useMemo(() => [...hist].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.ts - a.ts).slice(0, limit), [hist, limit]);
-  if (!items.length) return <div className="muted text-sm">لا توجد عمليات محفوظة بعد. ستُحفظ كل عملية تلقائياً عند الضغط على «=».</div>;
-  return <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{items.map((h) => <Item key={h.id} h={h} compact={compact} onPick={onPick} />)}</div>;
+  const latestId = useMemo(() => hist.reduce((m, h) => (h.ts > (m?.ts ?? -1) ? h : m), null as HistItem | null)?.id, [hist]);
+  const items = useMemo(() => {
+    const q = (query || '').trim().toLowerCase();
+    return [...hist]
+      .filter((h) => !q || (h.latex + ' ' + h.plain).toLowerCase().includes(q))
+      .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.ts - a.ts).slice(0, limit);
+  }, [hist, limit, query]);
+  if (!items.length) return <div className="muted text-sm">{query ? 'لا توجد نتائج مطابقة للبحث.' : 'لا توجد عمليات محفوظة بعد. ستُحفظ كل عملية تلقائياً عند الضغط على «='}</div>;
+  return <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{items.map((h) => <Item key={h.id} h={h} compact={compact} onPick={onPick} latest={h.id === latestId} />)}</div>;
 }
-function Item({ h, compact, onPick }: { h: HistItem; compact?: boolean; onPick?: (l: string) => void }) {
+function Item({ h, compact, onPick, latest }: { h: HistItem; compact?: boolean; onPick?: (l: string) => void; latest?: boolean }) {
   return (
-    <div className="card" style={{ padding: '8px 10px', boxShadow: 'none', background: h.pinned ? 'color-mix(in srgb, var(--accent) 8%, var(--card))' : undefined }}>
+    <div className={'card hist-item' + (latest ? ' latest' : '')} style={{ padding: '8px 10px', boxShadow: 'none', background: h.pinned ? 'color-mix(in srgb, var(--accent) 8%, var(--card))' : undefined }}>
       <button style={{ display: 'block', width: '100%', textAlign: 'start', background: 'none', border: 0, padding: 0 }} onClick={() => (h.latex && h.section === 'calc' ? (onPick ? onPick(h.latex) : sendToCalc(h.latex)) : goto(h.section))} title="فتح لتعديله وإعادة حسابه">
-        {h.latex && h.section === 'calc' ? <div style={{ overflowX: 'auto', direction: 'ltr' }}><Tex tex={h.latex.length > 160 ? h.latex.slice(0, 160) : h.latex} /></div> : <div className="text-sm">{h.plain.split('\n')[0]}</div>}
+        {h.latex && h.section === 'calc' ? <div style={{ overflowX: 'auto', direction: 'ltr' }}><Tex tex={h.latex} /></div> : <div className="text-sm">{h.plain.split('\n')[0]}</div>}
         {h.section === 'calc' && <div style={{ overflowX: 'auto', direction: 'ltr', textAlign: 'end' }} className="muted"><Tex tex={`${h.approx && !/^\\approx/.test(h.tex) ? '\\approx ' : h.kind === 'solutions' ? '' : '='}${h.tex}`} /></div>}
       </button>
       <div style={{ display: 'flex', gap: 4, marginTop: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+        {latest && <span className="latest-badge">الأحدث</span>}
         <span className="badge info">{secName(h.section)}</span>
         {!compact && <span className="muted text-xs">{new Date(h.ts).toLocaleString('ar')}</span>}
         <span style={{ flex: 1 }} />
@@ -67,7 +74,7 @@ export function HistorySection() {
           {items.slice(0, 200).map((h) => (
             <div key={h.id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
               <input type="checkbox" checked={sel.has(h.id)} onChange={() => toggle(h.id)} style={{ marginTop: 14, accentColor: 'var(--accent)' }} aria-label="تحديد" />
-              <div style={{ flex: 1, minWidth: 0 }}><Item h={h} /></div>
+              <div style={{ flex: 1, minWidth: 0 }}><Item h={h} latest={h.id === st.history.reduce((m, x) => (x.ts > (m?.ts ?? -1) ? x : m), null as HistItem | null)?.id} /></div>
             </div>
           ))}
         </div>

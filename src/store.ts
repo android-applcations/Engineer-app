@@ -21,6 +21,8 @@ export interface Settings extends EngineSettings {
   hintsOn: boolean;
   learnOn: boolean;
   constVersion: string;
+  kbPanelOrder: string[];
+  kbLastTab: string;
 }
 export const defaultShortcuts: Record<string, string> = {
   history: 'Ctrl+H', assistant: 'F1', search: 'Ctrl+K', nextTab: 'Ctrl+ArrowDown', prevTab: 'Ctrl+ArrowUp', angle: 'Ctrl+D', copyResult: 'Ctrl+Shift+C', settings: 'Ctrl+,', clear: 'Ctrl+Backspace', explain: 'Ctrl+E', memoryPlus: 'Ctrl+M',
@@ -32,6 +34,7 @@ export const defaultSettings: Settings = {
   ...defaultEngine, theme: 'system', accent: '#4f7cff', btnSize: 'md', fontScale: 1, resultStyle: 'card', keyboardLayout: 'standard',
   vibrate: true, sound: false, liveCalc: true, showHistory: true, showKeyboard: true, systemKeyboard: false, equalsBehavior: 'keep', resultView: 'both',
   shortcuts: defaultShortcuts, guideOn: true, hintsOn: true, learnOn: true, constVersion: 'CODATA 2022',
+  kbPanelOrder: [], kbLastTab: 'main',
 };
 export interface HistItem { id: string; latex: string; tex: string; plain: string; section: string; ts: number; pinned?: boolean; fav?: boolean; kind?: string; approx?: boolean }
 export interface SavedSession { id: string; name: string; ts: number; latex: string; history: HistItem[]; vars: Vars }
@@ -56,6 +59,7 @@ const state: State = {
 let snapshot = { ...state };
 const listeners = new Set<() => void>();
 const timers: Record<string, any> = {};
+const pending: Record<string, () => void> = {};
 export const storageEvents = { quota: false };
 
 function write(key: string, val: any) {
@@ -68,9 +72,18 @@ function write(key: string, val: any) {
       toast('مساحة التخزين المحلية ممتلئة؛ حُذف جزء من السجل القديم. الإعدادات محفوظة.');
     }
   };
-  clearTimeout(timers[key]); timers[key] = setTimeout(run, 250);
+  pending[key] = run;
+  clearTimeout(timers[key]);
+  timers[key] = setTimeout(() => { delete pending[key]; run(); }, 250);
 }
-export function flushNow() { for (const k of Object.keys(timers)) { /* تنفيذ مباشر */ } }
+/** تنفيذ فوري لكل عمليات الحفظ المؤجلة (عند إخفاء الصفحة أو إغلاقها) */
+export function flushNow() {
+  for (const k of Object.keys(pending)) {
+    clearTimeout(timers[k]);
+    try { pending[k](); } catch { /* */ }
+    delete pending[k];
+  }
+}
 function emit() { snapshot = { ...state }; listeners.forEach((l) => l()); }
 export function subscribe(l: () => void) { listeners.add(l); return () => listeners.delete(l); }
 export function useStore<T>(sel: (s: State) => T): T { return useSyncExternalStore(subscribe, () => sel(snapshot)); }

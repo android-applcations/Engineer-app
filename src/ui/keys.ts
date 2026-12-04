@@ -92,6 +92,23 @@ const geo: KeyDef[] = [
   k('g_hyp', 'hypot', '\\operatorname{hypot}\\left(#?,#?\\right)', 'وتر المثلث القائم', ''), k('g_sin', '\\sin', F('sin'), 'جيب', ''), k('g_cos', '\\cos', F('cos'), 'جيب التمام', ''), k('g_tan', '\\tan', F('tan'), 'ظل', ''), k('g_atan2', 'atan2', '\\operatorname{atan2}\\left(#?,#?\\right)', 'زاوية الاتجاه (y,x)', 'polar قطبي'),
   k('g_sq', '\\sqrt{}', '\\sqrt{#@}', 'جذر', ''), k('g_sq2', 'x^2', '^{2}', 'تربيع', ''), k('g_dist', 'd', '\\sqrt{\\left(#?-#?\\right)^{2}+\\left(#?-#?\\right)^{2}}', 'قالب المسافة بين نقطتين', 'distance مسافة'),
 ];
+const complex: KeyDef[] = [
+  k('cx_i', 'i', '\\imaginaryI', 'الوحدة التخيلية i', 'imaginary complex مركب'),
+  k('cx_conj', '\\bar{z}', '\\overline{#@}', 'المرافق المركب', 'conjugate مرافق'),
+  k('cx_re', 'Re', '\\operatorname{re}\\left(#@\\right)', 'الجزء الحقيقي', 'real حقيقي'),
+  k('cx_im', 'Im', '\\operatorname{im}\\left(#@\\right)', 'الجزء التخيلي', 'imag تخيلي'),
+  k('cx_arg', 'arg', '\\operatorname{arg}\\left(#@\\right)', 'سعة العدد المركب (بوحدة الزاوية الحالية)', 'argument سعة'),
+  k('cx_abs', '|z|', '\\left|#@\\right|', 'معامل العدد المركب |z|', 'modulus معامل'),
+  k('cx_euler', 'e^{i\\theta}', 'e^{i#?}', 'صيغة أويلر e^{iθ}', 'euler أويلر'),
+  k('cx_exp', 'e^{z}', 'e^{#@}', 'الدالة الأسية لعدد مركب', ''),
+  k('cx_sin', '\\sin(z)', '\\sin\\left(#@\\right)', 'جيب عدد مركب', ''),
+  k('cx_cos', '\\cos(z)', '\\cos\\left(#@\\right)', 'جيب تمام عدد مركب', ''),
+  k('cx_ln', '\\ln(z)', '\\ln\\left(#@\\right)', 'اللوغاريتم الطبيعي لعدد مركب', ''),
+  k('cx_sqrt', '\\sqrt{z}', '\\sqrt{#@}', 'الجذر التربيعي لعدد مركب', ''),
+  k('cx_pow', 'z^{n}', '\\left(#@\\right)^{#?}', 'عدد مركب مرفوع لأس', ''),
+  k('cx_sq', 'z^{2}', '\\left(#@\\right)^{2}', 'تربيع عدد مركب', ''),
+  k('cx_inv', '1/z', '\\frac{1}{#@}', 'مقلوب عدد مركب', 'inverse مقلوب'),
+];
 const constKeys: KeyDef[] = CONSTANTS.map((c) => ({ id: 'c_' + c.id, t: c.tex, ins: c.tex, tip: `${c.name} = ${c.value.toPrecision(10)} ${c.unit}`, kw: 'constant ثابت ' + c.en, kind: 'fn' as const }));
 constKeys.unshift(k('c_pi', '\\pi', '\\pi', 'العدد π = 3.14159…', 'pi باي'), k('c_e', 'e', '\\exponentialE', 'عدد أويلر e = 2.71828…', 'euler'), k('c_i', 'i', '\\imaginaryI', 'الوحدة التخيلية', ''));
 
@@ -100,6 +117,7 @@ export const PANELS: Panel[] = [
   { id: 'calculus', title: '∫ ∑ lim', cols: 4, keys: calculus },
   { id: 'matrix', title: 'مصفوفات', cols: 5, keys: matrix },
   { id: 'vec', title: 'متجهات', cols: 5, keys: vec },
+  { id: 'complex', title: 'أعداد مركبة', cols: 5, keys: complex },
   { id: 'cmp', title: 'رموز وكسور', cols: 5, keys: cmp },
   { id: 'sets', title: 'مجموعات ومنطق', cols: 6, keys: sets },
   { id: 'stats', title: 'إحصاء واحتمال', cols: 4, keys: stats },
@@ -111,3 +129,12 @@ export const PANELS: Panel[] = [
 export const ALL_KEYS: KeyDef[] = PANELS.flatMap((p) => p.keys);
 export const KEY_BY_ID: Record<string, KeyDef> = Object.fromEntries(ALL_KEYS.map((x) => [x.id, x]));
 export const DEFAULT_FREQUENT = ['sin', 'cos', 'tan', 'ln', 'log', 'int', 'ddx', 'sum', 'frac', 'sq', 'sup2', 'abs', 'm22', 'fact', 'ncr', 'pm'];
+export const DEFAULT_PANEL_ORDER: string[] = PANELS.map((p) => p.id);
+export function orderedPanels(order: string[]): Panel[] {
+  if (!order || !order.length) return PANELS;
+  const byId = new Map(PANELS.map((p) => [p.id, p]));
+  const out: Panel[] = [];
+  for (const id of order) { const p = byId.get(id); if (p) { out.push(p); byId.delete(id); } }
+  for (const p of PANELS) if (byId.has(p.id)) out.push(p);
+  return out;
+}
