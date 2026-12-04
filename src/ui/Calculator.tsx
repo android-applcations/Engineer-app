@@ -140,8 +140,20 @@ export function Calculator({ active }: { active: boolean }) {
     </div>
   );
 
+  const modeLabel = !out ? '—' : out.ok ? (out.kind === 'solutions' ? 'SOLVE' : out.kind === 'matrix' ? 'MATRIX' : out.kind === 'complex' ? 'CPLX' : out.approx ? 'DEC' : 'EXACT') : 'ERR';
+
   const display = (
     <div className="card display" data-guide="display-card">
+      <div className="display-head">
+        <span className="disp-chip" title="وحدة الزاوية">{angleLabel}</span>
+        <span className={'disp-chip' + (out && !out.ok ? ' bad' : '')} title="نوع النتيجة">{modeLabel}</span>
+        {memory !== 0 && <span className="disp-chip mem" title="قيمة الذاكرة M">M {memText}</span>}
+        <span className="spacer" />
+        <button type="button" className="disp-btn" title="نسخ النتيجة" aria-label="نسخ النتيجة" disabled={!out?.ok} onClick={async () => { toast((await copyText(out!.plain)) ? 'نُسخت النتيجة' : 'تعذّر النسخ'); }}><Icon name="copy" size={15} /></button>
+        <button type="button" className="disp-btn" title="تراجع عن آخر تعديل" aria-label="تراجع" onClick={() => { tick(); ed.cmd('undo'); }}><Icon name="undo" size={15} /></button>
+        <button type="button" className="disp-btn danger" title="حذف الرمز قبل المؤشر" aria-label="حذف" onClick={() => { tick(); ed.cmd('deleteBackward'); }}>⌫</button>
+        <button type="button" className="disp-btn danger solid" title="مسح كل التعبير (AC)" aria-label="مسح الكل" onClick={stableClear}>AC</button>
+      </div>
       <MathInput value={latex} onChange={onChange} onEnter={stableEval} sysKb={st.systemKeyboard} placeholder="اكتب العملية هنا…" />
       <div className="result" aria-live="polite" data-guide="result">
         {!out && <span className="muted text-sm">النتيجة تظهر هنا فور اكتمال التعبير</span>}

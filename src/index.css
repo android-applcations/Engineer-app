@@ -261,20 +261,112 @@ details > summary { cursor: pointer; font-weight: 700; list-style: none; } detai
 
 /* ── شاشات قصيرة جداً: لوحة الأرقام في عمود مستقل حتى لا تُقتطع أو تُدفن ── */
 @media (orientation: landscape) and (max-height: 480px) {
-  .kb {
+  .kb-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas: "tabs tabs" "sci numpad";
-    column-gap: 8px;
-    row-gap: 4px;
+    grid-template-areas: "fn num";
+    column-gap: 6px;
   }
-  .kbtabs { grid-area: tabs; padding-bottom: 0; }
-  .kb-scroll { grid-area: sci; }
-  .kb-numpad { grid-area: numpad; align-self: start; overflow-y: auto; min-height: 0; }
+  .kb-scroll { grid-area: fn; }
+  .kb-num { grid-area: num; align-self: start; overflow-y: auto; min-height: 0; }
+  .kb-num-head { display: none; }
   .key { min-height: 40px; }
 }
 
 /* منع دفع الواجهة أفقياً عند المعادلات الطويلة — تمرير داخلي داخل حقل الإدخال */
 math-field { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
 math-field::part(container) { max-width: 100%; }
+
+/* ══════════════════════════════════════════════════════════════
+   تصميم مرجعي احترافي — شاشة العرض ولوحة المفاتيح والسجل
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── شاشة العرض: ترويسة معلومات + أزرار AC/DEL حمراء ── */
+.display-head { display: flex; align-items: center; gap: 5px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+.display-head::-webkit-scrollbar { display: none; }
+.display-head .spacer { flex: 1; min-width: 8px; }
+.disp-chip { flex: none; font-size: .64rem; font-weight: 800; letter-spacing: .05em; padding: 2px 7px; border-radius: 6px; background: var(--card2); color: var(--muted); border: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.disp-chip.bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); background: color-mix(in srgb, var(--danger) 8%, var(--card2)); }
+.disp-chip.mem { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.disp-btn { flex: none; min-width: 32px; height: 30px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font-weight: 800; font-size: .78rem; display: inline-flex; align-items: center; justify-content: center; transition: background .15s, transform .07s; }
+.disp-btn:hover { background: color-mix(in srgb, var(--card2) 80%, var(--accent)); }
+.disp-btn:active { transform: translateY(1px); }
+.disp-btn:disabled { opacity: .4; pointer-events: none; }
+.disp-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.disp-btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); background: color-mix(in srgb, var(--danger) 12%, var(--card)); }
+.disp-btn.danger.solid { background: var(--danger); color: #fff; border-color: var(--danger); }
+.disp-btn.danger.solid:hover { background: var(--danger); filter: brightness(1.08); }
+
+/* ── لوحة المفاتيح: أقسام واضحة وكتلة أرقام مستقلة ── */
+.kb-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.kb-scroll { order: 1; }
+.kb-num { order: 2; flex: none; background: var(--card2); border: 1px solid var(--border); border-radius: 14px; padding: 6px; box-shadow: 0 1px 2px rgba(16,24,48,.05); }
+.kb-num-head { display: flex; align-items: center; gap: 8px; padding: 0 2px 5px; font-size: .6rem; font-weight: 800; letter-spacing: .06em; color: var(--muted); }
+.kb-num-head::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.kgrid-num { grid-template-columns: repeat(5, 1fr); }
+.kb-sec { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+.kb-sec .kb-sec-l { font-size: .6rem; font-weight: 800; letter-spacing: .06em; color: var(--muted); white-space: nowrap; }
+.kb-sec::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.kb-main { display: flex; flex-direction: column; }
+.kb-panel { display: flex; flex-direction: column; }
+
+/* أزرار الخطر (AC / حذف) */
+.key.ctl.danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--k-ctl)); border-color: color-mix(in srgb, var(--danger) 35%, var(--border)); }
+.key.ctl.danger:hover { background: color-mix(in srgb, var(--danger) 20%, var(--k-ctl)); }
+.key.ctl.danger.solid { background: var(--danger); border-color: var(--danger); color: #fff; box-shadow: 0 3px 10px color-mix(in srgb, var(--danger) 35%, transparent); }
+.key.ctl.danger.solid:hover { background: var(--danger); filter: brightness(1.08); }
+
+@media (min-width: 768px) {
+  .kb-body { display: grid; grid-template-columns: minmax(210px, 290px) minmax(0, 1fr); gap: 10px; align-items: start; }
+  .kb-num { order: 0; align-self: start; }
+  .kb-scroll { order: 0; }
+}
+
+/* ── سجل الحسابات: بطاقات بمعلومات وشارات وإجراءات ── */
+.hist-list { display: flex; flex-direction: column; gap: 8px; }
+.hist-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; transition: border-color .15s, box-shadow .15s, background .15s; }
+.hist-card:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.hist-card.latest { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
+.hist-card.pinned { background: color-mix(in srgb, var(--accent) 6%, var(--card)); border-inline-start: 3px solid var(--accent); }
+.hist-card.cmp-on { outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent); outline-offset: 1px; }
+.hist-top { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.tag { flex: none; font-size: .58rem; font-weight: 900; letter-spacing: .06em; padding: 2px 6px; border-radius: 5px; background: var(--card2); color: var(--muted); border: 1px solid var(--border); }
+.tag.math { color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--card)); border-color: color-mix(in srgb, var(--ok) 38%, transparent); }
+.tag.approx { color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--card)); border-color: color-mix(in srgb, var(--warn) 38%, transparent); }
+.tag.solve { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); border-color: color-mix(in srgb, var(--accent) 38%, transparent); }
+.hist-time { flex: none; font-size: .62rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hist-expr { background: none; border: 0; padding: 0; width: 100%; text-align: start; overflow-x: auto; font-size: .98rem; color: var(--text); }
+.hist-expr:hover { color: var(--accent); }
+.hist-plain { font-family: ui-monospace, SFMono-Regular, monospace; font-size: .78rem; }
+.hist-res { border-top: 1px dashed var(--border); padding-top: 5px; text-align: end; font-size: 1.05rem; overflow-x: auto; }
+.hist-acts { display: flex; gap: 4px; flex-wrap: wrap; }
+.hist-act { display: inline-flex; align-items: center; gap: 4px; font-size: .68rem; font-weight: 700; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--card2); color: var(--muted); transition: color .15s, border-color .15s, background .15s; }
+.hist-act:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.hist-act.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.icon-btn { width: 26px; height: 26px; flex: none; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; transition: background .15s, color .15s; }
+.icon-btn:hover { background: var(--card2); color: var(--text); }
+.icon-btn.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.icon-btn.danger:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+
+/* شريط المقارنة */
+.cmp-bar { border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; z-index: 3; }
+.cmp-head { display: flex; align-items: center; gap: 6px; font-size: .8rem; }
+.cmp-row { display: flex; align-items: center; gap: 8px; font-size: .84rem; }
+.cmp-idx { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .66rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.cmp-expr { flex: 1; min-width: 0; overflow-x: auto; color: var(--muted); white-space: nowrap; }
+.cmp-res { flex: none; font-weight: 700; }
+.cmp-diff { font-size: .74rem; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 5px; }
+
+/* بحث وتحديد */
+.hist-search { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.hist-search .input { flex: 1; }
+.tick { display: inline-flex; align-items: center; gap: 5px; font-size: .66rem; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--card2); color: var(--muted); cursor: pointer; max-width: 150px; overflow: hidden; white-space: nowrap; }
+.tick.on { border-color: var(--accent); color: var(--accent); }
+.tick input { accent-color: var(--accent); width: 14px; height: 14px; flex: none; }
+
+/* كتلة الأرقام تُقرأ من اليسار لليمين (7 8 9 …) كما في الآلات الاحترافية، مع بقاء الواجهة RTL */
+.kgrid-num { direction: ltr; }
+.kb-extra { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+
+/* شاشات قصيرة: عناوين الأقسام زخرفية — نستعيد مساحتها للصفوف العلمية */
+@media (max-height: 700px) and (orientation: portrait) { .kb-sec { display: none; } }
